@@ -1,0 +1,66 @@
+seed: 42
+num_noise: 7
+noise_seed_base: 700042
+log_interval_step: 1
+val_interval: 1
+save_interval: 1
+save_last_ckpt: false
+max_epochs: 1
+lr: 0.00005
+min_lr: 0.000005
+scheduler: cosine
+warmup_epochs: 0
+weight_decay: 0.01
+ema_decay: [0.999, 0.996]
+grad_clip: 1.0
+num_workers: 0
+MultiDatasetSamplePolicy: sqrt
+mode: train
+
+model:
+  Backbone: transformer
+  Operator: true
+  OperatorType: PAT
+  FFT: true
+  FFTType: SAM-FT
+  STFFTFrequencies: 8
+  STFFTHops: 1
+  Conservation: true
+  variant: Small
+  objective: imf
+  meanflow_steps: 2
+  ratio: 0.75
+  P_mean_t: 2.0
+  P_std_t: 2.0
+  P_mean_r: 2.0
+  P_std_r: 2.0
+  imf_norm_eps: 0.001
+  imf_norm_p: 0.5
+  hidden_size: 384
+  depth: 6
+  heads: 6
+  mlp_ratio: 2.0
+
+tasks:
+  - forward prediction
+  - backward prediction
+  - temporal interpolation
+  - spatial extrapolation
+  - ST imputation
+
+early_stop:
+  enabled: false
+  patience: 7
+  min_delta: 0.0001
+
+datasets:
+  BikeDC:
+    path: datasets/BikeDC/BikeDC_smoke.npy
+    type: grid
+    Reading_method: Continuous
+    batch_size: 1
+    spatial_patch: 2
+    temporal_patch: 2
+    input_len: 12
+    horizon: 12
+    normalizer: global_zscore

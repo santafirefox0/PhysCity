@@ -1,0 +1,292 @@
+seed: 42
+num_noise: 7 # Average independent noise predictions only for test/final_test evaluation.
+log_interval_step: 100
+val_interval: 5
+save_interval: 5
+max_epochs: 500
+lr: 0.00005
+min_lr: 0.000005
+scheduler: cosine
+warmup_epochs: 5
+weight_decay: 0.01
+ema_decay: [0.999, 0.996]
+grad_clip: 1.0
+num_workers: 4
+MultiDatasetSamplePolicy: sqrt
+
+#resume_ckpt: best.pt
+
+mode: train #test
+model:
+  Backbone: transformer
+  Operator: true
+  OperatorType: PAT
+  FFT: true
+  FFTType: SAM-FT 
+  STFFTFrequencies: 8
+  STFFTHops: 1
+  Conservation: true
+  variant: Small
+  objective: imf
+  meanflow_steps: 2
+  ratio: 0.75
+  P_mean_t: 2.0
+  P_std_t: 2.0
+  P_mean_r: 2.0
+  P_std_r: 2.0
+  imf_norm_eps: 0.001
+  imf_norm_p: 0.5
+  hidden_size: 384
+  depth: 6
+  heads: 6
+  mlp_ratio: 2.0
+
+tasks:
+  - forward prediction
+  - backward prediction
+  - temporal interpolation
+  - spatial extrapolation
+  - ST imputation
+
+
+#  Generative models are less prone to overfitting, and their performance on the test set will continue to improve even
+#  if the loss does not continue to decrease (even increase, see paper Improved Mean Flows).
+early_stop:
+  enabled: false #Highly recommended
+  patience: 7
+  min_delta: 0.0001
+
+datasets:
+  AirBJ:
+    # merged data: (3114, 48, 6, 35) = [samples, time, channels, stations]
+    path: datasets/AirBJ/AirBJ_merged_graph.npz
+    data_key: data
+    type: graph
+    Reading_method: Cutting
+    channels: 6
+    target_channels: [ 0 ]
+    covariate_channels: [ 1, 2, 3, 4, 5 ]
+    batch_size: 4
+    spatial_patch: 2
+    temporal_patch: 3
+    input_len: 12
+    horizon: 12
+  TaxiBJ13:
+    path: datasets/TaxiBJ/BJ13_M32x32_T30_InOut.npz
+    type: grid
+    Reading_method: Continuous
+    channels: 2
+    batch_size: 4
+    spatial_patch: 2
+    temporal_patch: 2
+    input_len: 12
+    horizon: 12
+  BikeDC:
+    # shape: (1440, 20, 20)
+    path: datasets/BikeDC/BikeDC.npy
+    type: grid
+    Reading_method: Continuous
+    batch_size: 4
+    spatial_patch: 2
+    temporal_patch: 2
+    input_len: 12
+    horizon: 12
+    normalizer: global_zscore
+  MobileNJ:
+    # shape: (504, 20, 28)
+    path: datasets/MobileNJ/MobileNJ.npy
+    type: grid
+    Reading_method: Continuous
+    batch_size: 4
+    spatial_patch: 2
+    temporal_patch: 2
+    input_len: 12
+    horizon: 12
+#  MobileSH:
+#    # shape: (672, 32, 28)
+#    path: datasets/MobileSH/MobileSH.npy
+#    type: grid
+#    Reading_method: Continuous
+#    batch_size: 4
+#    spatial_patch: 2
+#    temporal_patch: 2
+#    input_len: 24
+#    horizon: 12
+  CrowdBJ:
+    # shape: (744, 1010, 1)
+    path: datasets/CrowdBJ/CrowdBJ.npy
+    type: region
+    Reading_method: Continuous
+    batch_size: 4
+    spatial_patch: 5 #into 1 token
+    temporal_patch: 2
+    input_len: 12
+    horizon: 12
+#  CrowdBM:
+#    # shape: (3624, 403, 1)
+#    path: datasets/CrowdBM/CrowdBM.npy
+#    type: region
+#    Reading_method: Continuous
+#    batch_size: 4
+#    spatial_patch: 5 #into 1 token
+#    temporal_patch: 2
+#    input_len: 24
+#    horizon: 12
+  METR-LA:
+    # shape: (34272, 207)
+    path: datasets/METR-LA/metr-la.h5
+    adj_path: datasets/METR-LA/adj_mx.pkl
+    type: graph
+    Reading_method: Continuous
+    batch_size: 4
+    spatial_patch: 2
+    temporal_patch: 2
+    input_len: 12
+    horizon: 12
+
+  TrafficJN:
+    # shape: (1368, 12, 32, 18)
+    path: datasets/TrafficJN/TrafficJN_short_clean.npy
+    type: grid
+    Reading_method: Cutting
+    batch_size: 4
+    spatial_patch: 2
+    temporal_patch: 2
+    input_len: 6
+    horizon: 6
+#  pems-bay:
+#    # shape:(52116, 325)
+#    path: datasets/METR-LA/pems-bay_tiny.h5
+#    adj_path: datasets/METR-LA/adj_mx_bay.pkl
+#    type: graph
+#    Reading_method: Continuous
+#    batch_size: 4
+#    spatial_patch: 2
+#    temporal_patch: 2
+#    input_len: 24
+#    horizon: 12
+#    graph:
+#      adj_key: adj
+#      knn_k: 8
+
+
+#  TrafficHZ:
+#    # shape: (1368, 12, 28, 24)
+#    path: datasets/TrafficHZ/TrafficHZ_short_clean.npy
+#    type: grid
+#    Reading_method: Cutting
+#    batch_size: 4
+#    spatial_patch: 2
+#    temporal_patch: 2
+#    input_len: 6
+#    horizon: 6
+#  TrafficZZ:
+#    # shape: (1368, 12, 26, 26)
+#    path: datasets/TrafficZZ/TrafficZZ_short_clean.npy
+#    type: grid
+#    Reading_method: Cutting
+#    batch_size: 4
+#    spatial_patch: 2
+#    temporal_patch: 2
+#    input_len: 6
+#    horizon: 6
+#  TrafficTJ:
+#    # shape: (1368, 12, 24, 30)
+#    path: datasets/TrafficTJ/TrafficTJ_short_clean.npy
+#    type: grid
+#    Reading_method: Cutting
+#    batch_size: 4
+#    spatial_patch: 2
+#    temporal_patch: 2
+#    input_len: 6
+#    horizon: 6
+#  TrafficCD:
+#    # shape: (1368, 12, 28, 26)
+#    path: datasets/TrafficCD/TrafficCD_short_clean.npy
+#    type: grid
+#    Reading_method: Cutting
+#    batch_size: 4
+#    spatial_patch: 2
+#    temporal_patch: 2
+#    input_len: 6
+#    horizon: 6
+#  TaxiNYC2:
+#    # shape: (5424, 12, 16, 12)
+#    path: datasets/TaxiNYC/TaxiNYC2_short_clean.npy
+#    type: grid
+#    Reading_method: Cutting
+#    batch_size: 4
+#    spatial_patch: 2
+#    temporal_patch: 2
+#    input_len: 6
+#    horizon: 6
+#  TrafficNJ:
+#    # shape: (1368, 12, 32, 24)
+#    path: datasets/TrafficNJ/TrafficNJ_short_clean.npy
+#    type: grid
+#    Reading_method: Cutting
+#    batch_size: 4
+#    spatial_patch: 2
+#    temporal_patch: 2
+#    input_len: 6
+#    horizon: 6
+#  BikeNYC:
+#    # shape: (5424, 12, 10, 20)
+#    path: datasets/BikeNYC/BikeNYC_short_clean.npy
+#    type: grid
+#    Reading_method: Cutting
+#    batch_size: 4
+#    spatial_patch: 2
+#    temporal_patch: 2
+#    input_len: 6
+#    horizon: 6
+#  TaxiNYC:
+#    # shape: (5424, 12, 10, 20)
+#    path: datasets/TaxiNYC/TaxiNYC_short_clean.npy
+#    type: grid
+#    Reading_method: Cutting
+#    batch_size: 4
+#    spatial_patch: 2
+#    temporal_patch: 2
+#    input_len: 6
+#    horizon: 6
+#  BikeNYC2:
+#    # shape: (8688, 12, 16, 8)
+#    path: datasets/BikeNYC/BikeNYC2_short_clean.npy
+#    type: grid
+#    Reading_method: Cutting
+#    batch_size: 4
+#    spatial_patch: 2
+#    temporal_patch: 2
+#    input_len: 6
+#    horizon: 6
+#  TrafficSH:
+#    # shape: (1368, 12, 28, 32)
+#    path: datasets/TrafficSH/TrafficSH_short_clean.npy
+#    type: grid
+#    Reading_method: Cutting
+#    batch_size: 4
+#    spatial_patch: 2
+#    temporal_patch: 2
+#    input_len: 6
+#    horizon: 6
+#  Cellular:
+#    # shape: (8664, 12, 16, 20)
+#    path: datasets/Cellular/Cellular_tiny_clean.npy
+#    type: grid
+#    Reading_method: Cutting
+#    batch_size: 4
+#    spatial_patch: 2
+#    temporal_patch: 2
+#    input_len: 6
+#    horizon: 6
+#  CrowdNJ:
+#    # shape: (8664, 12, 16, 20)
+#    path: datasets/CrowdNJ/CrowdNJ_short_clean.npy
+#    type: grid
+#    Reading_method: Cutting
+#    batch_size: 4
+#    spatial_patch: 2
+#    temporal_patch: 2
+#    input_len: 6
+#    horizon: 6
